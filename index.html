@@ -2500,7 +2500,9 @@ function drawStarter(){$('scode').textContent=SC;const ok=stOK(),o=offset();chip
  else m='พร้อมปล่อยตัว';
  if($('gomsg').textContent!==m)$('gomsg').textContent=m}
 function send(topic,data){conns.forEach(c=>{if(c.open)try{c.send({topic,data})}catch(e){}})}
-function bang(when){if(!ac)return;const n=Math.floor(ac.sampleRate*.5),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){const x=i/ac.sampleRate;d[i]=Math.max(-1,Math.min(1,((Math.random()*2-1)*1.6+Math.sin(x*2*Math.PI*900))*Math.exp(-x*7)))}const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}
+function bang(){if(!ac)return;const R=ac.sampleRate,n=Math.floor(R*.95),b=ac.createBuffer(1,n,R),d=b.getChannelData(0),w=2*Math.PI;
+ for(let i=0;i<n;i++){const x=i/R,noise=Math.random()*2-1,horn=Math.sin(w*2700*x)+Math.sin(w*3300*x)+.7*Math.sin(w*1100*x),mix=x<.07?noise*4:horn*1.6+noise*1.2,env=x<.55?1:Math.exp(-(x-.55)*9);d[i]=Math.tanh(mix*1.6)*env*Math.min(1,(n-i)/400)}
+ const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}
 function audio(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
 function fire(){if($('go').disabled||rel)return;const now=Date.now();if($('mute').checked){audio();try{bang()}catch(e){}}
  const lag=Math.min(1,Math.max(0,+$('delay').value||0))*1000;
