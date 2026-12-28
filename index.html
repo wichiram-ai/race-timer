@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>ปล่อยตัวและจับเวลาวิ่งลู่</title>
-<meta name="description" content="แอปแข่งวิ่งในลู่ 400 เมตรที่ใช้สองเครื่องคู่กัน เครื่องปล่อยตัวแตะปุ่มใหญ่ปุ่มเดียว แล้วเครื่องเส้นชัยเริ่มจับเวลาเอง จับคู่ด้วยลิงก์หรือคิวอาร์โค้ด เครื่องเส้นชัยแตะปุ่มนักวิ่งเพื่อนับรอบและดูผล race starter and lap timer">
+<title>ปล่อยตัวและจับเวลาวิ่ง</title>
+<meta name="description" content="แอปจับเวลาแข่งวิ่ง ใช้ได้ทั้งในลู่และวิ่งถนน ใช้สองเครื่องคู่กัน เครื่องปล่อยตัวแตะปุ่มใหญ่ปุ่มเดียว แล้วเครื่องเส้นชัยเริ่มจับเวลาเอง จับคู่ด้วยลิงก์หรือคิวอาร์โค้ด เครื่องเส้นชัยแตะปุ่มนักวิ่งเพื่อนับรอบและดูผล race starter and lap timer">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
 <style>
 [hidden]{display:none!important}
@@ -2363,7 +2363,7 @@ var qrcode = function() {
 <div class="roles"><button class="primary" id="asfin">เส้นชัย<small>จับเวลาและนับรอบ</small></button><button id="asstart">ปล่อยตัว<small>แตะเพื่อเริ่มการแข่ง</small></button></div>
 <div id="codebox" hidden><label for="codein">รหัสที่ขึ้นบนเครื่องเส้นชัย</label><div class="row"><input class="short" id="codein" maxlength="4" autocapitalize="characters" autocomplete="off"><button class="primary" id="codego">จับคู่</button></div><p id="codeerr" role="alert"></p></div>
 <p class="note">ถ้าได้รับลิงก์หรือคิวอาร์โค้ดจากเครื่องเส้นชัย เปิดลิงก์นั้นได้เลย ไม่ต้องใส่รหัส</p>
-<p><b>รุ่นล่าสุด อัปเดต 2026-12-28 20:58</b></p>
+<p><b>รุ่นล่าสุด อัปเดต 2026-12-28 21:17</b></p>
 </section>
 <section id="pair" hidden>
 <h1>จับคู่เครื่องปล่อยตัว</h1>
@@ -2439,7 +2439,7 @@ function draw(){
   if(k<N||N===1){const q=document.createElement('button');q.className='quit';q.textContent='ออกจากการแข่ง';q.setAttribute('aria-label',r.name+' ออกจากการแข่ง');q.onclick=()=>quit(i);if(k===N){q.disabled=true;q.style.visibility='hidden'}c.append(q)}
   $('grid').append(c)});
  S.r.forEach((r,i)=>{if(!r.out)return;const b=document.createElement('button');b.className='r';b.innerHTML=`<b>${esc(r.name)}</b><small>${r.t.length} / ${N} รอบ</small>`;b.onclick=()=>back(i);$('outgrid').append(b)});
- $('start').hidden=$('topair').hidden=!!S.start;$('again').hidden=!S.start;$('undo').disabled=!S.log.length;
+ $('start').textContent=S.paired?'เริ่มเอง (สำรอง)':'เริ่มเอง (มีเสียงปืน)';$('start').hidden=$('topair').hidden=!!S.start;$('again').hidden=!S.start;$('undo').disabled=!S.log.length;
  let h='<tr><th>อันดับ</th><th>นักวิ่ง</th>';for(let k=1;k<=N;k++)h+=`<th>${mark(S.d,k,S.once)} ม.</th>`;h+='</tr>';
  order().forEach((r,p)=>{h+=`<tr><td>${r.out?'ไม่จบ':r.t.length?p+1:'-'}</td><td>${esc(r.name)}</td>`;for(let k=0;k<N;k++)h+=r.t[k]!=null?`<td>${fmt(r.t[k])}<small>${fmt(r.t[k]-(r.t[k-1]||0))}</small></td>`:'<td></td>';h+='</tr>'});
  $('res').innerHTML=h;
@@ -2451,8 +2451,9 @@ function back(i){const now=Date.now();if(now-spotAt<300)return;spot=-1;spotAt=no
 async function awake(){try{if((V==='race'||V==='pair'||V==='starter')&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}}catch(e){}}
 function tick(){if(S&&S.start){const N=NL(),all=S.r.every(r=>r.out||r.t.length===N);$('clock').textContent=fmt(all?Math.max(0,...S.r.map(r=>last(r.t,0))):Date.now()-S.start)}else $('clock').textContent='0:00.0';requestAnimationFrame(tick)}
 $('num').oninput=names;$('dist').oninput=info;$('once').onchange=info;
-$('ready').onclick=()=>{const d=distIn();names();S={d,once:$('once').checked,start:0,armed:Date.now(),go:null,manual:false,log:[],r:[...$('names').children].map(e=>({name:e.value.trim()||e.placeholder,t:[]}))};save();$('rmsg').textContent='';show(finOK()?'race':'pair');scrollTo(0,0)};
-$('start').onclick=()=>{S.start=Date.now();S.manual=true;tally();save();draw();awake()};
+$('ready').onclick=()=>{const d=distIn();names();S={d,paired:finOK(),once:$('once').checked,start:0,armed:Date.now(),go:null,manual:false,log:[],r:[...$('names').children].map(e=>({name:e.value.trim()||e.placeholder,t:[]}))};save();$('rmsg').textContent='';show(finOK()?'race':'pair');scrollTo(0,0)};
+/* used alone: this device fires the gun. Once a starter has paired for this race, manual start is a silent backup */
+$('start').onclick=()=>{S.start=Date.now();if(!S.paired){audio();try{bang()}catch(e){}}S.manual=true;tally();save();draw();awake()};
 $('undo').onclick=()=>{const e=S.log.pop();if(typeof e==='number')S.r[e].t.pop();else if(e&&e.a==='gun'){const d=S.start-e.prev;S.r.forEach(r=>{r.t=r.t.map(x=>x+d)});S.start=e.prev;$('rmsg').textContent='กลับไปใช้เวลาที่เส้นชัยกดเริ่มเองแล้ว'}else if(e){const r=S.r[e.i];if(e.a==='quit')r.out=false;else{r.out=true;if(e.lap)r.t.pop()}}save();draw()};
 function twice(id,label,sure,fn){let at=0;$(id).onclick=()=>{if(S.start&&Date.now()-at>3000){at=Date.now();$(id).textContent=sure;setTimeout(()=>$(id).textContent=label,3000);return}at=0;$(id).textContent=label;$('msg').textContent='';$('rmsg').textContent='';$('out').hidden=true;fn()}}
 twice('reset','ตั้งค่าใหม่','แตะอีกครั้งเพื่อล้างผล',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}show('setup')});
@@ -2488,7 +2489,7 @@ function applyGo(g){if(!S||!g||typeof g.t!=='number'||!isFinite(g.t)||typeof g.i
  else return;
  save();if(V==='pair')V='race';draw();awake()}
 const isFin=()=>!SC&&!!code;
-function onPing(m,reply){const p=m.data||{};if(!isFin()||p.c!==code||typeof p.t!=='number')return;lastPing=Date.now();
+function onPing(m,reply){const p=m.data||{};if(!isFin()||p.c!==code||typeof p.t!=='number')return;lastPing=Date.now();if(S&&!S.paired){S.paired=true;save();draw()}
  (reply||(x=>send(x.topic,x.data)))({topic:'pong',data:{c:code,t:p.t,k:p.k,f:Date.now(),st:!S?'none':S.start?'run':'armed',re:regun(),armed:S?S.armed:0,start:S?S.start:0,go:S?S.go:null}});status()}
 /* starter side */
 const ME=newCode()+newCode();
@@ -2519,7 +2520,7 @@ function fire(){if($('go').disabled||rel)return;const now=Date.now();if($('mute'
  status()}
 $('go').addEventListener('pointerdown',fire);$('go').addEventListener('click',fire);
 $('snd').onclick=()=>{audio();setTimeout(()=>{try{bang()}catch(e){}},60)};
-document.addEventListener('pointerdown',()=>{if(V==='starter')audio()});
+for(const t of ['pointerdown','click'])document.addEventListener(t,()=>{if(V==='starter'||(S&&!S.paired&&!S.start))audio()});
 function beStarter(c){SC=c;peer=null;samples=[];rel=null;lastPong=0;show('starter');ping()}
 function ping(){if(SC){send('ping',{c:SC,k:ME,t:Date.now()});if(rel&&!rel.ack&&!(peer&&peer.st==='run'&&Date.now()-rel.at>20000))send('go',{c:SC,id:rel.id,t:rel.t})}status()}
 setInterval(ping,1500);
