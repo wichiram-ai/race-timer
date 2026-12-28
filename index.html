@@ -2363,7 +2363,7 @@ var qrcode = function() {
 <div class="roles"><button class="primary" id="asfin">เส้นชัย<small>จับเวลาและนับรอบ</small></button><button id="asstart">ปล่อยตัว<small>แตะเพื่อเริ่มการแข่ง</small></button></div>
 <div id="codebox" hidden><label for="codein">รหัสที่ขึ้นบนเครื่องเส้นชัย</label><div class="row"><input class="short" id="codein" maxlength="4" autocapitalize="characters" autocomplete="off"><button class="primary" id="codego">จับคู่</button></div><p id="codeerr" role="alert"></p></div>
 <p class="note">ถ้าได้รับลิงก์หรือคิวอาร์โค้ดจากเครื่องเส้นชัย เปิดลิงก์นั้นได้เลย ไม่ต้องใส่รหัส</p>
-<p class="note">Last update: 2026-12-28 20:51</p>
+<p class="note">Last update: 2026-12-28 20:54</p>
 </section>
 <section id="pair" hidden>
 <h1>จับคู่เครื่องปล่อยตัว</h1>
@@ -2383,9 +2383,10 @@ var qrcode = function() {
 <label for="delay">ลำโพงบลูทูธเสียงช้ากี่วินาที (ใช้ลำโพงในเครื่องให้ใส่ 0)</label><input class="short" id="delay" type="number" inputmode="decimal" min="0" max="1" step="0.05" value="0">
 </section>
 <section id="setup" hidden>
-<h1>ตั้งค่าการแข่ง ลู่ 400 เมตร</h1>
+<h1>ตั้งค่าการแข่ง</h1>
 <label for="dist">ระยะทาง (เมตร)</label>
-<input id="dist" type="number" inputmode="numeric" min="100" max="20000" step="100" value="3000" list="ds"><datalist id="ds"><option value="800"><option value="1500"><option value="3000"><option value="5000"><option value="10000"></datalist>
+<input id="dist" type="number" inputmode="numeric" min="100" max="200000" step="100" value="3000" list="ds"><datalist id="ds"><option value="800"><option value="1500"><option value="3000"><option value="5000"><option value="10000"></datalist>
+<label for="once" id="oncebox"><input type="checkbox" id="once" style="width:auto"> ไม่นับรอบ (เช่น วิ่งถนน)</label>
 <p class="note" id="info"></p>
 <label for="num">จำนวนนักวิ่ง</label>
 <input id="num" type="number" inputmode="numeric" min="1" max="30" value="8">
@@ -2414,18 +2415,20 @@ const $=id=>document.getElementById(id),KEY='trackrace',BASE=location.origin+loc
 const typed=[];
 let V='home',S=null,lock=null,spot=-1,spotAt=0;
 const laps=d=>Math.ceil(d/400);
-const mark=(d,k)=>d-400*(laps(d)-k);
+const NL=()=>S.once?1:laps(S.d);
+const mark=(d,k,once)=>once?d:d-400*(laps(d)-k);
+const distIn=()=>clampNum($('dist'),100,$('once').checked?200000:20000,3000);
 const fmt=ms=>{const t=Math.floor(ms/100),m=Math.floor(t/600),s=((t%600)/10).toFixed(1);return m+':'+s.padStart(4,'0')};
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const last=(a,d)=>a.length?a[a.length-1]:d;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const clampNum=(el,a,b,v)=>Math.min(b,Math.max(a,Math.round(+el.value)||v));
 function names(){const n=clampNum($('num'),1,30,8),kids=$('names').children;for(let i=0;i<kids.length;i++)typed[i]=kids[i].value;$('names').innerHTML='';for(let i=0;i<n;i++){const e=document.createElement('input');e.id='n'+i;e.placeholder='นักวิ่ง '+(i+1);e.value=typed[i]||'';e.setAttribute('aria-label',e.placeholder);$('names').append(e)}}
-function info(){const d=clampNum($('dist'),100,20000,3000),n=laps(d);$('info').textContent=`ผ่านเส้นชัย ${n} ครั้ง (${d/400} รอบ) ครั้งแรกที่ระยะ ${mark(d,1)} เมตร`}
+function info(){const d=distIn(),n=laps(d);$('oncebox').hidden=n===1;$('info').textContent=$('once').checked||n===1?`ระยะ ${d.toLocaleString('en')} เมตร แตะชื่อครั้งเดียวตอนเข้าเส้นชัย`:`ผ่านเส้นชัย ${n} ครั้ง (${d/400} รอบ) ครั้งแรกที่ระยะ ${mark(d,1)} เมตร`}
 function order(){return S.r.map((r,i)=>({...r,i})).sort((a,b)=>!!a.out-!!b.out||b.t.length-a.t.length||last(a.t,0)-last(b.t,0))}
 function draw(){
  for(const v of ['home','setup','pair','race','starter'])$(v).hidden=v!==V;if(!S)return;
- const N=laps(S.d);
+ const N=NL();
  $('grid').innerHTML='';$('outgrid').innerHTML='';$('outbox').hidden=!S.r.some(r=>r.out);
  const key=r=>N===1?0:r.t.length===N?Infinity:last(r.t,0); /* one crossing: tiles stay put */
  S.r.map((r,i)=>[r,i]).filter(([r])=>!r.out).sort(([a,i],[b,j])=>(key(a)===key(b)?i-j:key(a)-key(b))).forEach(([r,i],pos)=>{const k=r.t.length,b=document.createElement('button');b.className='r'+(k===N?' fin':k===N-1?' bell':'');b.disabled=!S.start||k===N;
@@ -2437,24 +2440,24 @@ function draw(){
   $('grid').append(c)});
  S.r.forEach((r,i)=>{if(!r.out)return;const b=document.createElement('button');b.className='r';b.innerHTML=`<b>${esc(r.name)}</b><small>${r.t.length} / ${N} รอบ</small>`;b.onclick=()=>back(i);$('outgrid').append(b)});
  $('start').hidden=$('topair').hidden=!!S.start;$('again').hidden=!S.start;$('undo').disabled=!S.log.length;
- let h='<tr><th>อันดับ</th><th>นักวิ่ง</th>';for(let k=1;k<=N;k++)h+=`<th>${mark(S.d,k)} ม.</th>`;h+='</tr>';
+ let h='<tr><th>อันดับ</th><th>นักวิ่ง</th>';for(let k=1;k<=N;k++)h+=`<th>${mark(S.d,k,S.once)} ม.</th>`;h+='</tr>';
  order().forEach((r,p)=>{h+=`<tr><td>${r.out?'ไม่จบ':r.t.length?p+1:'-'}</td><td>${esc(r.name)}</td>`;for(let k=0;k<N;k++)h+=r.t[k]!=null?`<td>${fmt(r.t[k])}<small>${fmt(r.t[k]-(r.t[k-1]||0))}</small></td>`:'<td></td>';h+='</tr>'});
  $('res').innerHTML=h;
 }
-function addLap(r){const t=Date.now()-S.start;if(!S.start||r.t.length>=laps(S.d)||t-last(r.t,-GAP)<GAP)return false;r.t.push(t);return true}
+function addLap(r){const t=Date.now()-S.start;if(!S.start||r.t.length>=NL()||t-last(r.t,-GAP)<GAP)return false;r.t.push(t);return true}
 function tap(i){if(addLap(S.r[i])){S.log.push(i);save();draw()}}
 function quit(i){const now=Date.now();if(now-spotAt<300)return;spot=-1;spotAt=now;S.r[i].out=true;S.log.push({i,a:'quit'});save();draw()}
 function back(i){const now=Date.now();if(now-spotAt<300)return;spot=-1;spotAt=now;const r=S.r[i];r.out=false;S.log.push({i,a:'back',lap:addLap(r)});save();draw()}
 async function awake(){try{if((V==='race'||V==='pair'||V==='starter')&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}}catch(e){}}
-function tick(){if(S&&S.start){const N=laps(S.d),all=S.r.every(r=>r.out||r.t.length===N);$('clock').textContent=fmt(all?Math.max(0,...S.r.map(r=>last(r.t,0))):Date.now()-S.start)}else $('clock').textContent='0:00.0';requestAnimationFrame(tick)}
-$('num').oninput=names;$('dist').oninput=info;
-$('ready').onclick=()=>{const d=clampNum($('dist'),100,20000,3000);names();S={d,start:0,armed:Date.now(),go:null,manual:false,log:[],r:[...$('names').children].map(e=>({name:e.value.trim()||e.placeholder,t:[]}))};save();$('rmsg').textContent='';show(finOK()?'race':'pair');scrollTo(0,0)};
+function tick(){if(S&&S.start){const N=NL(),all=S.r.every(r=>r.out||r.t.length===N);$('clock').textContent=fmt(all?Math.max(0,...S.r.map(r=>last(r.t,0))):Date.now()-S.start)}else $('clock').textContent='0:00.0';requestAnimationFrame(tick)}
+$('num').oninput=names;$('dist').oninput=info;$('once').onchange=info;
+$('ready').onclick=()=>{const d=distIn();names();S={d,once:$('once').checked,start:0,armed:Date.now(),go:null,manual:false,log:[],r:[...$('names').children].map(e=>({name:e.value.trim()||e.placeholder,t:[]}))};save();$('rmsg').textContent='';show(finOK()?'race':'pair');scrollTo(0,0)};
 $('start').onclick=()=>{S.start=Date.now();S.manual=true;tally();save();draw();awake()};
 $('undo').onclick=()=>{const e=S.log.pop();if(typeof e==='number')S.r[e].t.pop();else if(e&&e.a==='gun'){const d=S.start-e.prev;S.r.forEach(r=>{r.t=r.t.map(x=>x+d)});S.start=e.prev;$('rmsg').textContent='กลับไปใช้เวลาที่เส้นชัยกดเริ่มเองแล้ว'}else if(e){const r=S.r[e.i];if(e.a==='quit')r.out=false;else{r.out=true;if(e.lap)r.t.pop()}}save();draw()};
 function twice(id,label,sure,fn){let at=0;$(id).onclick=()=>{if(S.start&&Date.now()-at>3000){at=Date.now();$(id).textContent=sure;setTimeout(()=>$(id).textContent=label,3000);return}at=0;$(id).textContent=label;$('msg').textContent='';$('rmsg').textContent='';$('out').hidden=true;fn()}}
 twice('reset','ตั้งค่าใหม่','แตะอีกครั้งเพื่อล้างผล',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}show('setup')});
 twice('again','ออกตัวใหม่','แตะอีกครั้งเพื่อล้างเวลา',()=>{S.start=0;S.go=null;S.manual=false;S.armed=Date.now();S.log=[];S.r.forEach(r=>{r.t=[];r.out=false});save();draw()});
-$('copy').onclick=()=>{const N=laps(S.d),text=['อันดับ\tนักวิ่ง\t'+Array.from({length:N},(_,k)=>mark(S.d,k+1)+' ม.').join('\t'),...order().map((r,p)=>[r.out?'ไม่จบ':r.t.length?p+1:'-',r.name,...r.t.map(fmt)].join('\t'))].join('\n');
+$('copy').onclick=()=>{const N=NL(),text=['อันดับ\tนักวิ่ง\t'+Array.from({length:N},(_,k)=>mark(S.d,k+1,S.once)+' ม.').join('\t'),...order().map((r,p)=>[r.out?'ไม่จบ':r.t.length?p+1:'-',r.name,...r.t.map(fmt)].join('\t'))].join('\n');
  const fail=()=>{$('out').hidden=false;$('out').value=text;$('out').select();$('msg').textContent='กดค้างที่ข้อความแล้วเลือกคัดลอก'};
  try{navigator.clipboard.writeText(text).then(()=>$('msg').textContent='คัดลอกแล้ว',fail)}catch(e){fail()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
