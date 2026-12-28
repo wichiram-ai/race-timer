@@ -2363,7 +2363,7 @@ var qrcode = function() {
 <div class="roles"><button class="primary" id="asfin">เส้นชัย<small>จับเวลาและนับรอบ</small></button><button id="asstart">ปล่อยตัว<small>แตะเพื่อเริ่มการแข่ง</small></button></div>
 <div id="codebox" hidden><label for="codein">รหัสที่ขึ้นบนเครื่องเส้นชัย</label><div class="row"><input class="short" id="codein" maxlength="4" autocapitalize="characters" autocomplete="off"><button class="primary" id="codego">จับคู่</button></div><p id="codeerr" role="alert"></p></div>
 <p class="note">ถ้าได้รับลิงก์หรือคิวอาร์โค้ดจากเครื่องเส้นชัย เปิดลิงก์นั้นได้เลย ไม่ต้องใส่รหัส</p>
-<p class="note">Last update: 2026-12-28 20:48</p>
+<p class="note">Last update: 2026-12-28 20:51</p>
 </section>
 <section id="pair" hidden>
 <h1>จับคู่เครื่องปล่อยตัว</h1>
@@ -2427,13 +2427,13 @@ function draw(){
  for(const v of ['home','setup','pair','race','starter'])$(v).hidden=v!==V;if(!S)return;
  const N=laps(S.d);
  $('grid').innerHTML='';$('outgrid').innerHTML='';$('outbox').hidden=!S.r.some(r=>r.out);
- const key=r=>r.t.length===N?Infinity:last(r.t,0);
+ const key=r=>N===1?0:r.t.length===N?Infinity:last(r.t,0); /* one crossing: tiles stay put */
  S.r.map((r,i)=>[r,i]).filter(([r])=>!r.out).sort(([a,i],[b,j])=>(key(a)===key(b)?i-j:key(a)-key(b))).forEach(([r,i],pos)=>{const k=r.t.length,b=document.createElement('button');b.className='r'+(k===N?' fin':k===N-1?' bell':'');b.disabled=!S.start||k===N;
   const seg=k?fmt(r.t[k-1]-(r.t[k-2]||0)):'';
   b.innerHTML=`<b>${esc(r.name)}</b><span class="c">${k} / ${N}</span><small>${k===N?'เข้าเส้น '+fmt(r.t[k-1]):k===N-1?'รอบสุดท้าย · '+seg:k?'ช่วงล่าสุด '+seg:'ยังไม่ผ่านเส้น'}</small>`;
   b.onclick=()=>{const now=Date.now();if(pos===spot&&now-spotAt<300)return;spot=pos;spotAt=now;tap(i)};
   const c=document.createElement('div');c.className='cell';c.append(b);
-  if(k<N){const q=document.createElement('button');q.className='quit';q.textContent='ออกจากการแข่ง';q.setAttribute('aria-label',r.name+' ออกจากการแข่ง');q.onclick=()=>quit(i);c.append(q)}
+  if(k<N||N===1){const q=document.createElement('button');q.className='quit';q.textContent='ออกจากการแข่ง';q.setAttribute('aria-label',r.name+' ออกจากการแข่ง');q.onclick=()=>quit(i);if(k===N){q.disabled=true;q.style.visibility='hidden'}c.append(q)}
   $('grid').append(c)});
  S.r.forEach((r,i)=>{if(!r.out)return;const b=document.createElement('button');b.className='r';b.innerHTML=`<b>${esc(r.name)}</b><small>${r.t.length} / ${N} รอบ</small>`;b.onclick=()=>back(i);$('outgrid').append(b)});
  $('start').hidden=$('topair').hidden=!!S.start;$('again').hidden=!S.start;$('undo').disabled=!S.log.length;
