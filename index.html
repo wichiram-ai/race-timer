@@ -44,7 +44,7 @@ p.note{color:var(--mute);font-size:.95rem}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0}.roles button{min-height:130px;font-size:1.4rem}.roles small{display:block;font-weight:400;font-size:1rem}
 #qr{background:#fff;padding:12px;border-radius:12px;width:min(300px,80vw);max-width:300px;box-sizing:border-box}#qr svg{display:block;width:100%;height:auto}
 .code{font-size:2.2rem;font-weight:700;letter-spacing:.15em}#slink{word-break:break-all;user-select:all;-webkit-user-select:all}
-.short{max-width:260px}#gomsg{font-size:1.2rem;font-weight:600;min-height:3em}
+.short{max-width:260px}#gomsg.warn{color:var(--track)}#gomsg{font-size:1.2rem;font-weight:600;min-height:3em}
 </style>
 <script data-goatcounter="https://wichiram.goatcounter.com/count" data-goatcounter-settings='{"path":"/race-timer/","title":"เปิดแอป"}' async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -2449,7 +2449,7 @@ function tick(){if(S&&S.start){const N=laps(S.d),all=S.r.every(r=>r.out||r.t.len
 $('num').oninput=names;$('dist').oninput=info;
 $('ready').onclick=()=>{const d=clampNum($('dist'),100,20000,3000);names();S={d,start:0,armed:Date.now(),go:null,manual:false,log:[],r:[...$('names').children].map(e=>({name:e.value.trim()||e.placeholder,t:[]}))};save();$('rmsg').textContent='';show(finOK()?'race':'pair');scrollTo(0,0)};
 $('start').onclick=()=>{S.start=Date.now();S.manual=true;tally();save();draw();awake()};
-$('undo').onclick=()=>{const e=S.log.pop();if(typeof e==='number')S.r[e].t.pop();else if(e){const r=S.r[e.i];if(e.a==='quit')r.out=false;else{r.out=true;if(e.lap)r.t.pop()}}save();draw()};
+$('undo').onclick=()=>{const e=S.log.pop();if(typeof e==='number')S.r[e].t.pop();else if(e&&e.a==='gun'){const d=S.start-e.prev;S.r.forEach(r=>{r.t=r.t.map(x=>x+d)});S.start=e.prev;$('rmsg').textContent='กลับไปใช้เวลาที่เส้นชัยกดเริ่มเองแล้ว'}else if(e){const r=S.r[e.i];if(e.a==='quit')r.out=false;else{r.out=true;if(e.lap)r.t.pop()}}save();draw()};
 function twice(id,label,sure,fn){let at=0;$(id).onclick=()=>{if(S.start&&Date.now()-at>3000){at=Date.now();$(id).textContent=sure;setTimeout(()=>$(id).textContent=label,3000);return}at=0;$(id).textContent=label;$('msg').textContent='';$('rmsg').textContent='';$('out').hidden=true;fn()}}
 twice('reset','ตั้งค่าใหม่','แตะอีกครั้งเพื่อล้างผล',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}show('setup')});
 twice('again','ออกตัวใหม่','แตะอีกครั้งเพื่อล้างเวลา',()=>{S.start=0;S.go=null;S.manual=false;S.armed=Date.now();S.log=[];S.r.forEach(r=>{r.t=[];r.out=false});save();draw()});
@@ -2476,15 +2476,16 @@ function status(){
 /* finish side */
 /* anonymous tally only: no names, times or pairing codes are sent */
 function tally(){try{window.goatcounter.count({path:'race-start',title:'ปล่อยตัวจริง',event:true,no_session:true})}catch(e){}}
+const regun=()=>!!(S&&S.start&&S.manual&&!S.go&&S.r.every(r=>!r.t.length));
 function applyGo(g){if(!S||!g||typeof g.t!=='number'||!isFinite(g.t)||typeof g.id!=='string'||S.go===g.id)return;
  if(g.t<S.armed-1000||g.t>Date.now()+3000)return;
  if(!S.start){S.start=g.t;S.go=g.id;tally();$('rmsg').textContent='เริ่มจากเครื่องปล่อยตัว'}
- else if(S.manual&&!S.go&&Math.abs(g.t-S.start)<20000){const d=S.start-g.t;S.r.forEach(r=>{r.t=r.t.map(x=>x+d)});S.start=g.t;S.go=g.id;$('rmsg').textContent='ปรับเวลาเริ่มให้ตรงกับเครื่องปล่อยตัวแล้ว'}
+ else if(regun()||(S.manual&&!S.go&&Math.abs(g.t-S.start)<20000&&S.r.every(r=>r.t.every(x=>S.start+x>g.t)))){const d=S.start-g.t;S.log.push({a:'gun',prev:S.start});S.r.forEach(r=>{r.t=r.t.map(x=>x+d)});S.start=g.t;S.go=g.id;$('rmsg').textContent='ปรับเวลาเริ่มให้ตรงกับเครื่องปล่อยตัวแล้ว ถ้าผิด กด "ยกเลิกล่าสุด"'}
  else return;
  save();if(V==='pair')V='race';draw();awake()}
 const isFin=()=>!SC&&!!code;
 function onPing(m,reply){const p=m.data||{};if(!isFin()||p.c!==code||typeof p.t!=='number')return;lastPing=Date.now();
- (reply||(x=>send(x.topic,x.data)))({topic:'pong',data:{c:code,t:p.t,k:p.k,f:Date.now(),st:!S?'none':S.start?'run':'armed',armed:S?S.armed:0,start:S?S.start:0,go:S?S.go:null}});status()}
+ (reply||(x=>send(x.topic,x.data)))({topic:'pong',data:{c:code,t:p.t,k:p.k,f:Date.now(),st:!S?'none':S.start?'run':'armed',re:regun(),armed:S?S.armed:0,start:S?S.start:0,go:S?S.go:null}});status()}
 /* starter side */
 const ME=newCode()+newCode();
 const offset=()=>{let b=null;samples.forEach(x=>{if(!b||x.rtt<b.rtt)b=x});return b};
@@ -2492,12 +2493,13 @@ function onPong(m){const p=m.data||{},now=Date.now();if(!SC||p.c!==SC||p.k!==ME|
  lastPong=now;const rtt=now-p.t;if(rtt>=0&&rtt<5000){samples.push({rtt,off:p.f-(p.t+now)/2});if(samples.length>20)samples.shift()}
  peer=p;if(rel&&p.go===rel.id)rel.ack=true;if(rel&&p.st==='armed'&&rel.t<p.armed-1000)rel=null;status()}
 function drawStarter(){$('scode').textContent=SC;const ok=stOK(),o=offset();chip('sst',ok,'เชื่อมต่อกับเส้นชัยแล้ว','ยังไม่เชื่อมต่อกับเส้นชัย');
- const armed=!!(peer&&peer.st==='armed'&&o&&!rel);$('go').disabled=!armed;let m='';
+ const armed=!!(peer&&(peer.st==='armed'||peer.re===true)&&o&&!rel);$('go').disabled=!armed;$('gomsg').className=armed&&(peer.re===true||!ok)?'warn':'';let m='';
  if(rel&&rel.ack)m='ปล่อยตัวแล้ว เครื่องเส้นชัยกำลังจับเวลา';
  else if(rel&&peer&&peer.st==='run')m='เครื่องเส้นชัยกดเริ่มเองไปแล้ว';
  else if(rel)m=Date.now()-rel.at>3000?'เครื่องเส้นชัยยังไม่ได้รับสัญญาณ บอกให้กด "เริ่มเอง" แล้วแอปจะปรับเวลาให้เมื่อสัญญาณไปถึง':'กำลังส่งสัญญาณ';
  else if(!peer)m='รอเครื่องเส้นชัย';
- else if(!ok)m='สัญญาณหลุด รอให้ขึ้นสีเขียวก่อนปล่อยตัว';
+ else if(!ok)m=armed?'สัญญาณหลุด แต่ปล่อยตัวได้เลย แอปจะส่งเวลาไปให้เมื่อสัญญาณกลับมา ระหว่างนี้อย่าโหลดหน้าใหม่':'สัญญาณหลุด กำลังต่อใหม่';
+ else if(peer.re===true)m='เตือน: เส้นชัยกดเริ่มเองไปแล้ว ถ้านักวิ่งยังไม่ออกตัว แตะปล่อยตัวได้ เวลาจะเริ่มใหม่จากปืน ถ้าออกตัวไปแล้ว ห้ามแตะ';
  else if(peer.st==='none')m='เครื่องเส้นชัยยังตั้งค่าไม่เสร็จ';
  else if(peer.st==='run')m='เครื่องเส้นชัยกำลังจับเวลาอยู่';
  else m='พร้อมปล่อยตัว';
