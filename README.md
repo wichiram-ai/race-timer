@@ -87,7 +87,7 @@
 
 นักวิ่งเป็นบล็อกหลายคอลัมน์ แตะแล้วเรียงใหม่ทันที เครื่องเส้นชัยกับเครื่องปล่อยตัวต้องใช้รุ่นเดียวกัน
 
-เปิดแอป: https://wichiram-ai.github.io/race-timer/old2.html
+เปิดแอป: https://wichiram-ai.github.io/race-timer/old-2026-12-28.html
 
 ---
 
@@ -97,7 +97,7 @@
 
 แอปแข่งวิ่งในลู่ 400 เมตร ใช้สองเครื่องคู่กัน เครื่องปล่อยตัวแตะปุ่มเดียว เครื่องที่เส้นชัยเริ่มจับเวลาเอง
 
-เปิดแอป: https://wichiram-ai.github.io/race-timer/old.html
+เปิดแอป: https://wichiram-ai.github.io/race-timer/old-2026-12-27.html
 
 ### จับคู่เครื่อง
 
